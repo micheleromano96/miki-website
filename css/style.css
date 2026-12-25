@@ -87,22 +87,31 @@ body {
   color: var(--amber);
 }
 
-/* riquadri sopra la scena: tutti con lo stesso fondo, scuro quanto basta
-   per leggere anche davanti a nebbia, nuvole e cielo chiaro */
+/* riquadri sopra la scena: tutti con lo stesso fondo.
+   Col sereno leggero: nero trasparente di giorno, bianco trasparente di notte */
 .menu ul,
 .status,
 .full-btn {
-  background: rgba(20, 8, 16, 0.74);
+  background: rgba(0, 0, 0, 0.22);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   transition: background 1s ease;
 }
 
-/* notte serena: la scena è già scura, basta un velo chiaro */
-body.is-night:not(.is-pale) .menu ul,
-body.is-night:not(.is-pale) .status,
-body.is-night:not(.is-pale) .full-btn:not(:hover) {
+body.is-night .menu ul,
+body.is-night .status,
+body.is-night .full-btn:not(:hover) {
   background: rgba(255, 255, 255, 0.12);
+}
+
+/* nebbia e nuvole (anche con pioggia o neve): fondo scuro, si legge anche davanti al bianco */
+body.is-pale .menu ul,
+body.is-pale .status,
+body.is-pale .full-btn:not(:hover) {
+  background: rgba(20, 8, 16, 0.74);
+}
+body.is-pale .status-wx {
+  color: var(--gold);
 }
 
 .menu ul {
@@ -209,6 +218,7 @@ body.is-night:not(.is-pale) .full-btn:not(:hover) {
 .status-wx {
   margin-top: 2px;
   font-size: 13px;
+  color: var(--amber);
 }
 
 /* schermi stretti: in alto coprirebbe il titolo, quindi va in basso a sinistra */

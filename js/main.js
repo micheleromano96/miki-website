@@ -111,10 +111,10 @@
     statusEl.title = info.simulated ? 'Ora/meteo simulati da URL' : 'Ora locale e meteo reali' + (info.place ? ' di ' + info.place : '');
   }
 
-  // fondo dei riquadri: scuro, tranne nelle notti serene (velo chiaro); vedi css/style.css
+  // fondo dei riquadri: leggero col sereno, scuro con nebbia e nuvole; vedi css/style.css
   function tintBoxes(env) {
     document.body.classList.toggle('is-night', env.signature.alt < -4);
-    document.body.classList.toggle('is-pale', !!weather && weather.key !== 'sereno');
+    document.body.classList.toggle('is-pale', !!weather && !['sereno', 'neve-sereno'].includes(weather.key));
   }
 
   // Durante lo scorrere veloce della giornata: ridisegna la scena in primo piano dov'è,
