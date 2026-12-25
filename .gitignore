@@ -1,0 +1,32 @@
+# Nel repo va solo il sito: index.html, favicon.svg, css/, js/ e README.md.
+
+# Foto originali, pixel art e progetti dell'editor (le scene sono già in js/photos/)
+/photos/
+
+# Backup e versioni vecchie
+/old/
+
+# Editor delle scene: si usa solo in locale
+/tools/
+
+# Scene fuori dalla rotazione
+/js/photos/aigirya.js
+/js/photos/madeira-sunset.js
+/js/photos/monday.js
+/js/photos/taj-mahal-senza-nuvole.js
+/js/photos/tuesday.js
+
+# Sistema, IDE e strumenti
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/
+
+# Segreti
+.env
+.env.*
+!.env.example
+
+# Scena non più caricata dalla pagina
+/js/scene-lake.js

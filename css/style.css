@@ -1,0 +1,496 @@
+:root {
+  --ink: #2a0f1c;
+  --ink-2: #4a1c2b;
+  --ember: #e0803f;
+  --amber: #f2963a;
+  --gold: #f9bd5e;
+  --cream: #fff4d2;
+  --font: 'Pixelify Sans', ui-monospace, monospace;
+  --px: 3px; /* spessore dei bordi "pixel" */
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--font);
+}
+
+/* La scena riempie sempre tutto lo schermo, senza scroll e senza bande: posizione e
+   grandezza le calcola main.js (layout), tagliando in modo uguale ai due lati. */
+.scene,
+#fx {
+  position: fixed;
+  left: var(--sx, 0);
+  top: var(--sy, 0);
+  width: var(--sw, 100vw);
+  height: var(--sh, 100vh);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+}
+
+/* nuove scene in dissolvenza (cambio d'ora o di meteo) */
+.scene {
+  opacity: 0;
+}
+
+#fx {
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ---------- menu laterale ---------- */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: clamp(230px, 19vw, 320px);
+  padding: clamp(28px, 5vh, 56px) clamp(24px, 2.4vw, 40px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 6vh, 64px);
+  z-index: 2;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--cream);
+}
+
+.brand-name {
+  font-size: clamp(40px, 3.6vw, 64px);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  color: var(--gold);
+  text-shadow: var(--px) var(--px) 0 var(--ink);
+}
+
+.brand-sub {
+  font-size: clamp(13px, 0.95vw, 16px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+/* fondo leggero e un po' sfuocato sotto menu e stato (ora/meteo):
+   nero trasparente di giorno, bianco trasparente di notte (body.is-night, da main.js) */
+.menu ul,
+.status {
+  background: rgba(0, 0, 0, 0.22);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  transition: background 1s ease;
+}
+
+body.is-night .menu ul,
+body.is-night .status {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.menu a {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 10px 14px 10px 26px;
+  color: var(--cream);
+  text-decoration: none;
+  font-size: clamp(19px, 1.45vw, 24px);
+  transition: color 0.15s steps(2), background 0.15s steps(2);
+}
+
+.menu a::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  margin-top: -6px;
+  border-style: solid;
+  border-width: 6px 0 6px 8px;
+  border-color: transparent transparent transparent var(--gold);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.15s steps(2), transform 0.15s steps(3);
+}
+
+.menu .num {
+  flex: none;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ember);
+}
+
+.menu a:hover,
+.menu a:focus-visible,
+.menu a.active {
+  color: var(--gold);
+  background: rgba(224, 128, 63, 0.14);
+  outline: none;
+}
+
+.menu a:hover::before,
+.menu a:focus-visible::before,
+.menu a.active::before {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.sidebar-foot {
+  margin-top: auto;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: rgba(249, 189, 94, 0.6);
+}
+
+/* ora e meteo: in alto a destra */
+.status {
+  position: fixed;
+  top: clamp(28px, 5vh, 56px);
+  right: clamp(24px, 2.4vw, 40px);
+  z-index: 2;
+  text-align: right;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 15px;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+
+.status-place,
+.status-time,
+.status-wx {
+  display: block;
+  white-space: nowrap;
+}
+
+/* nome del posto: sempre una riga; se non sta nello schermo finisce con "…" */
+.status-place {
+  max-width: calc(100vw - 2 * clamp(24px, 2.4vw, 40px) - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+  font-size: 18px;
+}
+.status-place:empty {
+  display: none;
+}
+
+.status-wx {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--amber);
+}
+
+/* schermi stretti: in alto coprirebbe il titolo, quindi va in basso a sinistra */
+@media (max-width: 900px) {
+  .status {
+    top: auto;
+    right: auto;
+    bottom: clamp(24px, 4vh, 40px);
+    left: clamp(24px, 2.4vw, 40px);
+    text-align: left;
+  }
+  .status-place {
+    font-size: 15px;
+  }
+}
+
+/* ---------- modalità full: solo la scena ---------- */
+.full-btn {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  margin: 0;
+  border: 0;
+  padding: 8px 14px;
+  font: 15px var(--font);
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  cursor: pointer;
+}
+.full-btn:hover {
+  color: var(--ink);
+  background: var(--gold);
+}
+.full-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#full-on {
+  top: clamp(28px, 5vh, 56px);
+}
+.full-exit {
+  top: clamp(28px, 5vh, 56px);
+  left: auto;
+  right: clamp(24px, 2.4vw, 40px);
+  transform: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 30px;
+  line-height: 1;
+}
+/* telefono: al centro toccherebbe il titolo */
+@media (max-width: 560px) {
+  #full-on {
+    left: auto;
+    right: 24px;
+    transform: none;
+    padding: 8px 10px;
+  }
+}
+
+/* tutto quello che sta sopra la scena, in dissolvenza */
+.sidebar,
+.status,
+.panel,
+.devpanel,
+.full-btn {
+  transition: opacity 0.3s ease, visibility 0s; /* chi compare è subito attivo (tastiera) */
+}
+.status {
+  transition: opacity 0.3s ease, visibility 0s, background 1s ease;
+}
+.full-exit,
+body.is-full .sidebar,
+body.is-full .status,
+body.is-full .panel,
+body.is-full .devpanel,
+body.is-full #full-on {
+  opacity: 0;
+  visibility: hidden;
+  transition-delay: 0s, 0.3s; /* chi sparisce resta fino a fine dissolvenza */
+}
+body.is-full {
+  cursor: pointer; /* un clic cambia foto */
+}
+body.is-full .full-exit {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+/* ---------- pannello sezioni ---------- */
+.panel {
+  position: fixed;
+  top: clamp(28px, 6vh, 64px);
+  left: calc(clamp(230px, 19vw, 320px) + 16px);
+  width: min(440px, 34vw);
+  max-height: calc(100dvh - 2 * clamp(28px, 6vh, 64px));
+  overflow: auto;
+  padding: 28px 30px 30px;
+  background: rgba(42, 15, 28, 0.9);
+  color: var(--cream);
+  z-index: 3;
+  /* bordo pixel con angoli smussati a gradini */
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--amber),
+    0 var(--px) 0 0 var(--amber),
+    calc(-1 * var(--px)) 0 0 0 var(--amber),
+    var(--px) 0 0 0 var(--amber),
+    calc(2 * var(--px)) calc(2 * var(--px)) 0 calc(var(--px)) rgba(42, 15, 28, 0.6);
+  animation: panel-in 0.25s steps(5);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.panel-title {
+  margin: 0 0 16px;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.panel-body p {
+  margin: 0 0 12px;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.panel-body .muted {
+  color: rgba(255, 244, 210, 0.55);
+  font-size: 15px;
+}
+
+.panel-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  color: var(--amber);
+  font: 700 28px/1 var(--font);
+  cursor: pointer;
+}
+
+.panel-close:hover,
+.panel-close:focus-visible {
+  color: var(--cream);
+  outline: none;
+}
+
+/* ---------- pannello di sviluppo (solo in locale, vedi js/devpanel.js) ---------- */
+.devpanel {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 50;
+  width: 236px;
+  cursor: grab; /* si trascina: vedi js/devpanel.js */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  padding: 10px;
+  font: 13px 'Pixelify Sans', monospace;
+  color: var(--gold);
+  background: rgba(20, 8, 16, 0.82);
+  border: 2px solid rgba(249, 189, 94, 0.5);
+}
+/* triangolino: in giù = aperta, in su = chiusa */
+.devpanel .dev-fold {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.dev-fold::before {
+  content: '';
+  display: block;
+  width: 0;
+  margin: 0 auto;
+  border: 6px solid transparent;
+  border-top: 8px solid var(--gold);
+  border-bottom: 0;
+}
+.devpanel .dev-fold:hover {
+  background: rgba(249, 189, 94, 0.2);
+}
+.devpanel.folded .dev-fold::before {
+  transform: scaleY(-1);
+}
+.devpanel.folded > :not(.dev-title):not(.dev-fold) {
+  display: none;
+}
+.devpanel.folded .dev-title {
+  margin-bottom: 0;
+}
+.devpanel.dragging {
+  cursor: grabbing;
+}
+.dev-title {
+  margin-bottom: 6px;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.dev-prev,
+.dev-next {
+  width: 26px;
+  flex: none;
+}
+.dev-rot {
+  flex: 1;
+}
+.devpanel button,
+.devpanel select,
+.devpanel input[type='time'] {
+  font: inherit;
+  color: var(--gold);
+  background: rgba(249, 189, 94, 0.08);
+  border: 1px solid rgba(249, 189, 94, 0.35);
+  padding: 3px 0;
+  cursor: pointer;
+}
+.dev-rot.on {
+  color: #2a0f1c;
+  background: var(--gold);
+}
+.dev-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.dev-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 4px;
+}
+.dev-range {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--gold);
+}
+.devpanel input[type='time'] {
+  padding: 2px 4px;
+  color-scheme: dark;
+}
+.dev-reset {
+  width: 100%;
+}
+.dev-play {
+  width: 34px;
+  flex: none;
+}
+.dev-play.on {
+  color: #2a0f1c;
+  background: var(--gold);
+}
+.dev-speeds {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+.dev-speeds button.on {
+  color: #2a0f1c;
+  background: rgba(249, 189, 94, 0.75);
+}

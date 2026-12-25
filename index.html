@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Miki — Michele Romano</title>
+  <meta name="description" content="Sito personale di Michele Romano">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <aside class="sidebar">
+    <a class="brand" href="#" data-close>
+      <span class="brand-name">Miki's website</span>
+    </a>
+
+    <nav class="menu" aria-label="Sezioni">
+      <ul>
+        <li><a href="#chi-sono"><span class="num" aria-hidden="true"></span><span class="label">Chi sono</span></a></li>
+        <li><a href="#progetti"><span class="num" aria-hidden="true"></span><span class="label">Progetti</span></a></li>
+        <li><a href="#contatti"><span class="num" aria-hidden="true"></span><span class="label">Contatti</span></a></li>
+      </ul>
+    </nav>
+
+    <footer class="sidebar-foot">
+      <p class="status" id="status" aria-live="polite">--:--</p>
+    </footer>
+  </aside>
+
+  <!-- modalità full: resta solo la scena, con la X per uscire -->
+  <button class="full-btn" id="full-on" type="button">modalità full</button>
+  <button class="full-btn full-exit" id="full-off" type="button" aria-label="Torna alla vista normale" title="Esci (Esc)">×</button>
+
+  <section class="panel" id="panel" aria-live="polite" hidden>
+    <button class="panel-close" type="button" data-close aria-label="Chiudi">×</button>
+    <h2 class="panel-title"></h2>
+    <div class="panel-body"></div>
+  </section>
+
+  <template id="tpl-chi-sono">
+    <p>Ciao! Qui racconterò chi sono, cosa faccio e cosa mi appassiona.</p>
+    <p class="muted">Sezione in arrivo.</p>
+  </template>
+  <template id="tpl-progetti">
+    <p>Una raccolta dei progetti a cui ho lavorato.</p>
+    <p class="muted">Sezione in arrivo.</p>
+  </template>
+  <template id="tpl-contatti">
+    <p>Come trovarmi e scrivermi.</p>
+    <p class="muted">Sezione in arrivo.</p>
+  </template>
+
+  <script src="js/cycler.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/environment.js"></script>
+  <script src="js/pixutil.js"></script>
+  <script src="js/pixclouds.js"></script>
+  <script src="js/photos/manifest.js"></script>
+  <script src="js/scene-photo.js"></script>
+  <script src="js/weather-fx.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/devpanel.js"></script>
+</body>
+</html>
