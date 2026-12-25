@@ -193,11 +193,15 @@
     }
     schedule();
   }
+  // un clic sulla scena cambia foto: sempre in modalità full, e nella pagina normale
+  // quando non c'è la dashboard (che ha già i suoi comandi)
+  const clickable = () => document.body.classList.contains('is-full') || !document.body.classList.contains('has-dev');
+
   function schedule() {
     clearTimeout(timer);
     if (PHOTOS.length < 2) return;
     // prepara la prossima, meteo compreso: così il cambio è immediato
-    if (rotating || document.body.classList.contains('is-full'))
+    if (rotating || clickable())
       Scenes.photo.load(PHOTOS[at(index + 1)]).then(weatherOf).catch(() => {});
     if (!rotating) return;
     timer = setTimeout(() => showPhoto(index + 1), rotateSec * 1000);
@@ -329,9 +333,9 @@
   }
   fullOn.addEventListener('click', () => setFull(true));
   fullOff.addEventListener('click', () => setFull(false));
-  // in modalità full ogni clic sulla scena passa alla foto successiva
+  // ogni clic sulla scena passa alla foto successiva
   document.addEventListener('click', (e) => {
-    if (!document.body.classList.contains('is-full') || e.target.closest('button')) return;
+    if (!clickable() || e.target.closest('button, a, .menu, .status, .panel, .devpanel')) return;
     showPhoto(wanted + 1);
   });
 

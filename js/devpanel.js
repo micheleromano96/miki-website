@@ -202,6 +202,7 @@
   window.addEventListener('miki-realtime', toReal); // uscita dalla modalità full
 
   document.body.appendChild(el);
+  document.body.classList.add('has-dev'); // con la dashboard un clic sulla scena non cambia foto
 
   // si trascina da qualsiasi punto che non sia un comando; la posizione resta salvata
   const POS = 'miki-dev-pos';

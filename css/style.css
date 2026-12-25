@@ -293,8 +293,14 @@ body.is-full #full-on {
   visibility: hidden;
   transition-delay: 0s, 0.3s; /* chi sparisce resta fino a fine dissolvenza */
 }
-body.is-full {
-  cursor: pointer; /* un clic cambia foto */
+body.is-full,
+body:not(.has-dev) {
+  cursor: pointer; /* un clic sulla scena cambia foto */
+}
+.menu,
+.status,
+.panel {
+  cursor: auto;
 }
 body.is-full .full-exit {
   opacity: 1;
