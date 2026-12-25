@@ -102,6 +102,19 @@ body.is-night .status {
   background: rgba(255, 255, 255, 0.12);
 }
 
+/* nebbia, nuvole, pioggia, neve: fondo scuro, leggibile anche davanti al bianco.
+   Ora e meteo stanno sul cielo, che di giorno può essere chiaro anche col sereno */
+body:not(.is-night) .status,
+body.is-pale .menu ul,
+body.is-pale .status,
+body.is-pale #full-on:not(:hover) {
+  background: rgba(20, 8, 16, 0.74);
+}
+body:not(.is-night) .status-wx,
+body.is-pale .status-wx {
+  color: var(--gold);
+}
+
 .menu ul {
   list-style: none;
   margin: 0;

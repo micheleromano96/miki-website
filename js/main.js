@@ -111,6 +111,13 @@
     statusEl.title = info.simulated ? 'Ora/meteo simulati da URL' : 'Ora locale e meteo reali' + (info.place ? ' di ' + info.place : '');
   }
 
+  // fondo dei riquadri: nero trasparente di giorno, bianco trasparente di notte,
+  // più scuro quando il cielo non è sereno (nebbia e nuvole sono chiare: il testo si perderebbe)
+  function tintBoxes(env) {
+    document.body.classList.toggle('is-night', env.signature.alt < -4);
+    document.body.classList.toggle('is-pale', !!weather && weather.key !== 'sereno');
+  }
+
   // Durante lo scorrere veloce della giornata: ridisegna la scena in primo piano dov'è,
   // così sole e luce avanzano anche mentre la dissolvenza è in corso.
   function redrawTop() {
@@ -119,7 +126,7 @@
     const env = Environment.compute(Environment.now(), weather);
     lastInfo = env.info;
     updateStatus(env.info);
-    document.body.classList.toggle('is-night', env.signature.alt < -4);
+    tintBoxes(env);
     if (!changed(env.signature, lastSig)) return;
     lastSig = env.signature;
     top.cycler = new ColorCycler(top.canvas, Scenes.active.generate(env.scene));
@@ -131,8 +138,7 @@
     const env = Environment.compute(Environment.now(), weather);
     lastInfo = env.info;
     updateStatus(env.info);
-    // fondo del menu: nero trasparente di giorno, bianco trasparente di notte
-    document.body.classList.toggle('is-night', env.signature.alt < -4);
+    tintBoxes(env);
     if (!force && !changed(env.signature, lastSig)) return;
     lastSig = env.signature;
     showScene(env.scene, instant, sec);
