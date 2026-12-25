@@ -87,32 +87,22 @@ body {
   color: var(--amber);
 }
 
-/* fondo leggero e un po' sfuocato sotto menu e stato (ora/meteo):
-   nero trasparente di giorno, bianco trasparente di notte (body.is-night, da main.js) */
+/* riquadri sopra la scena: tutti con lo stesso fondo, scuro quanto basta
+   per leggere anche davanti a nebbia, nuvole e cielo chiaro */
 .menu ul,
-.status {
-  background: rgba(0, 0, 0, 0.22);
+.status,
+.full-btn {
+  background: rgba(20, 8, 16, 0.74);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   transition: background 1s ease;
 }
 
-body.is-night .menu ul,
-body.is-night .status {
+/* notte serena: la scena è già scura, basta un velo chiaro */
+body.is-night:not(.is-pale) .menu ul,
+body.is-night:not(.is-pale) .status,
+body.is-night:not(.is-pale) .full-btn:not(:hover) {
   background: rgba(255, 255, 255, 0.12);
-}
-
-/* nebbia, nuvole, pioggia, neve: fondo scuro, leggibile anche davanti al bianco.
-   Ora e meteo stanno sul cielo, che di giorno può essere chiaro anche col sereno */
-body:not(.is-night) .status,
-body.is-pale .menu ul,
-body.is-pale .status,
-body.is-pale #full-on:not(:hover) {
-  background: rgba(20, 8, 16, 0.74);
-}
-body:not(.is-night) .status-wx,
-body.is-pale .status-wx {
-  color: var(--gold);
 }
 
 .menu ul {
@@ -219,7 +209,6 @@ body.is-pale .status-wx {
 .status-wx {
   margin-top: 2px;
   font-size: 13px;
-  color: var(--amber);
 }
 
 /* schermi stretti: in alto coprirebbe il titolo, quindi va in basso a sinistra */
@@ -248,12 +237,10 @@ body.is-pale .status-wx {
   font: 15px var(--font);
   letter-spacing: 0.04em;
   color: var(--gold);
-  background: rgba(0, 0, 0, 0.45);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
   cursor: pointer;
 }
 .full-btn:hover {
+  transition-duration: 0.3s, 0s, 0.15s;
   color: var(--ink);
   background: var(--gold);
 }
@@ -262,7 +249,7 @@ body.is-pale .status-wx {
   outline-offset: 2px;
 }
 #full-on {
-  top: clamp(28px, 5vh, 56px);
+  bottom: clamp(24px, 4vh, 40px);
 }
 .full-exit {
   top: clamp(28px, 5vh, 56px);
@@ -275,13 +262,10 @@ body.is-pale .status-wx {
   font-size: 30px;
   line-height: 1;
 }
-/* telefono: al centro toccherebbe il titolo */
-@media (max-width: 560px) {
+/* schermi stretti: in basso ci sono ora e meteo, quindi sta appena sopra */
+@media (max-width: 900px) {
   #full-on {
-    left: auto;
-    right: 24px;
-    transform: none;
-    padding: 8px 10px;
+    bottom: calc(clamp(24px, 4vh, 40px) + 88px);
   }
 }
 
@@ -293,7 +277,8 @@ body.is-pale .status-wx {
 .full-btn {
   transition: opacity 0.3s ease, visibility 0s; /* chi compare è subito attivo (tastiera) */
 }
-.status {
+.status,
+.full-btn {
   transition: opacity 0.3s ease, visibility 0s, background 1s ease;
 }
 .full-exit,

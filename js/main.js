@@ -111,8 +111,7 @@
     statusEl.title = info.simulated ? 'Ora/meteo simulati da URL' : 'Ora locale e meteo reali' + (info.place ? ' di ' + info.place : '');
   }
 
-  // fondo dei riquadri: nero trasparente di giorno, bianco trasparente di notte,
-  // più scuro quando il cielo non è sereno (nebbia e nuvole sono chiare: il testo si perderebbe)
+  // fondo dei riquadri: scuro, tranne nelle notti serene (velo chiaro); vedi css/style.css
   function tintBoxes(env) {
     document.body.classList.toggle('is-night', env.signature.alt < -4);
     document.body.classList.toggle('is-pale', !!weather && weather.key !== 'sereno');
