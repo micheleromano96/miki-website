@@ -418,10 +418,11 @@
   // ---------- modalità full: nasconde tutto tranne la scena ----------
   const fullOn = document.getElementById('full-on');
   const fullOff = document.getElementById('full-off');
-  const TURN_SEC = 4; // quanto resta l'invito a girare il telefono
+  const TURN_SEC = 5; // quanto resta l'invito a girare il telefono
   const DARK_MS = 350; // buio fra verticale e orizzontale (vedi .is-dark nel css)
   const turnEl = document.getElementById('turn');
   const phoneUpright = window.matchMedia('(pointer: coarse) and (orientation: portrait) and (max-width: 600px)');
+  const phone = window.matchMedia('(pointer: coarse) and (orientation: portrait) and (max-width: 600px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px)');
   const classes = document.body.classList;
   let turnTimer = null;
   turnEl.style.setProperty('--turn', TURN_SEC + 's');
@@ -443,15 +444,15 @@
       classes.remove('is-dark');
     }, DARK_MS);
   }
-  // telefono girato: si parte senza aspettare la fine del conto alla rovescia
-  phoneUpright.addEventListener('change', () => (classes.contains('is-turning') ? throughDark() : orient()));
+  // telefono girato durante l'invito: il conto alla rovescia arriva comunque in fondo
+  phoneUpright.addEventListener('change', orient);
 
   function setFull(on) {
     clearTimeout(turnTimer);
     if (!on) backToReal();
     classes.remove('is-turning', 'is-dark');
     classes.toggle('is-full', on);
-    if (on && phoneUpright.matches) {
+    if (on && phone.matches) { // sempre, anche se il telefono è già in orizzontale
       classes.add('is-turning');
       turnTimer = setTimeout(throughDark, TURN_SEC * 1000);
     } else if (sideways) throughDark();

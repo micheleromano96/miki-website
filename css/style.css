@@ -390,7 +390,7 @@ body.is-full .full-exit {
   outline: none;
 }
 
-/* ---------- telefono in verticale: "gira il telefono" prima della modalità full ---------- */
+/* ---------- telefono: "gira il telefono" prima della modalità full ---------- */
 #stage,
 #fx {
   transition: opacity 0.35s ease;
@@ -497,17 +497,20 @@ body.is-turning .turn-phone {
 body.is-turning .turn-count i {
   animation: turn-count 0.01s linear both;
 }
+.turn-count i:nth-child(5) {
+  animation-delay: calc(var(--turn) * 0.2) !important;
+}
 .turn-count i:nth-child(4) {
-  animation-delay: calc(var(--turn) * 0.25) !important;
+  animation-delay: calc(var(--turn) * 0.4) !important;
 }
 .turn-count i:nth-child(3) {
-  animation-delay: calc(var(--turn) * 0.5) !important;
+  animation-delay: calc(var(--turn) * 0.6) !important;
 }
 .turn-count i:nth-child(2) {
-  animation-delay: calc(var(--turn) * 0.75) !important;
+  animation-delay: calc(var(--turn) * 0.8) !important;
 }
 .turn-count i:nth-child(1) {
-  animation-delay: var(--turn) !important;
+  animation-delay: calc(var(--turn) * 1) !important;
 }
 @keyframes turn-count {
   to {
