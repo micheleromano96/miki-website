@@ -13,6 +13,9 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const speed = () => (reduceMotion.matches ? 0.2 : 1);
 
+  // comandi sopra la scena: qui un tocco non cambia e non sposta la foto
+  const CONTROLS = 'button, a, .menu, .status, .panel, .devpanel';
+
   let layers = []; // [{ canvas, cycler }] — l'ultimo è quello in primo piano
 
   // Avanza le dissolvenze. Il tempo parte dal primo fotogramma disegnato e la scena sotto
@@ -40,15 +43,19 @@
   let lastInfo = null;
 
   function showScene(params, instant, sec = SKY_FADE) {
+    const info = Scenes.active.info;
+    const under = layers[layers.length - 1];
     const canvas = document.createElement('canvas');
     canvas.className = 'scene';
     canvas.setAttribute('aria-hidden', 'true');
     const cycler = new ColorCycler(canvas, Scenes.active.generate(params));
     cycler.render(performance.now());
-    fit(canvas, Scenes.active.info);
+    // stessa foto con un'altra luce: l'inquadratura resta dov'era
+    const view = under && under.info === info ? under.view : newView(Scenes.active.day);
+    const layer = { canvas, cycler, info, view };
     stage.appendChild(canvas);
-    const layer = { canvas, cycler, info: Scenes.active.info };
     layers.push(layer);
+    layout();
 
     // scheda in secondo piano: le animazioni sono ferme, si cambia senza dissolvenza
     if (instant || document.hidden) {
@@ -63,22 +70,104 @@
   }
 
   // ---------- impaginazione: la scena riempie sempre tutto lo schermo ----------
-  // (quello che avanza viene tagliato in modo uguale sui due lati, niente bande)
+  // In orizzontale quello che avanza viene tagliato in modo uguale sui due lati.
+  // In verticale (telefono) lo schermo è una finestra sulla foto larga: parte dal
+  // soggetto, scorre piano da un lato all'altro e si può trascinare con il dito.
   // Ogni livello ha le sue misure: durante la dissolvenza ci sono due foto diverse.
-  function fit(el, { W, H }) {
+  const FOCUS = { // dov'è il soggetto, da 0 (sinistra) a 1 (destra); le altre foto: 0.5
+    'arc-de-triomphe': 0.45, 'cofete-fuerteventura': 0.53, 'lago-aviolo': 0.35, 'lago-bled': 0.46,
+    'lion-rock': 0.31, londra: 0.79, 'lotus-tower-colombo': 0.47, 'pico-do-areeiro-madeira': 0.57,
+    'sassopiatto-sassolungo': 0.6, sintra: 0.47, tirana: 0.33,
+  };
+  const PAN_SPEED = 16; // pixel dello schermo al secondo
+  const PAN_WAIT = 3; // secondi fermi sul soggetto, e dopo che si è lasciato il dito
+
+  let sideways = false; // telefono in verticale + modalità full: scena girata di 90°
+  const upright = () => !sideways && window.innerHeight > window.innerWidth;
+
+  // x: centro dell'inquadratura, da 0 a 1 sulla larghezza della foto
+  const newView = (day) => {
+    const x = FOCUS[day] ?? 0.5;
+    return { x, v: 0, dir: x > 0.5 ? -1 : 1, wait: PAN_WAIT };
+  };
+
+  function fit(el, { W, H }, view) {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const s = Math.max(vw / W, vh / H);
+    const s = sideways ? Math.max(vh / W, vw / H) : Math.max(vw / W, vh / H);
     const w = W * s, h = H * s;
-    el.style.setProperty('--sx', (vw - w) / 2 + 'px');
-    el.style.setProperty('--sy', (vh - h) / 2 + 'px');
-    el.style.setProperty('--sw', w + 'px');
-    el.style.setProperty('--sh', h + 'px');
+    let x = (vw - w) / 2;
+    if (upright()) {
+      const edge = Math.min(0.5, vw / 2 / w); // oltre si vedrebbe il bordo della foto
+      view.w = w;
+      view.x = Math.min(1 - edge, Math.max(edge, view.x));
+      view.edge = edge;
+      x = vw / 2 - view.x * w;
+    }
+    const dpr = window.devicePixelRatio || 1;
+    x = Math.round(x * dpr) / dpr; // pixel sempre nitidi
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    el.style.transform = `translate3d(${x}px, ${(vh - h) / 2}px, 0)` + (sideways ? ' rotate(90deg)' : '');
   }
   function layout() {
-    layers.forEach((l) => fit(l.canvas, l.info));
-    if (Scenes.active) fit(fxCanvas, Scenes.active.info);
+    layers.forEach((l) => fit(l.canvas, l.info, l.view));
+    const top = layers[layers.length - 1];
+    if (top) fit(fxCanvas, top.info, top.view);
   }
   window.addEventListener('resize', layout);
+
+  // scorrimento della foto in verticale
+  let drag = null, dragged = false, lastPan = 0;
+  function pan(t) {
+    const dt = Math.min(0.1, (t - lastPan) / 1000);
+    lastPan = t;
+    const top = layers[layers.length - 1];
+    if (!upright() || !top || drag) return;
+    const view = top.view;
+    if (view.wait > 0) {
+      view.wait -= dt;
+      view.v *= Math.exp(-dt * 5); // slancio del dito che si spegne
+    } else if (reduceMotion.matches) {
+      return;
+    } else {
+      if (view.x <= view.edge) view.dir = 1;
+      else if (view.x >= 1 - view.edge) view.dir = -1;
+      view.v += (view.dir * PAN_SPEED - view.v) * Math.min(1, dt * 1.5);
+    }
+    if (Math.abs(view.v) < 0.5) return;
+    view.x += (view.v * dt) / view.w;
+    layout();
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary) return;
+    dragged = false;
+    if (e.button !== 0 || !upright() || !layers.length || e.target.closest(CONTROLS)) return;
+    drag = { id: e.pointerId, from: e.clientX, x: e.clientX, t: e.timeStamp, v: 0 };
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!dragged && Math.abs(e.clientX - drag.from) < 8) return; // è solo un tocco
+    dragged = true;
+    const { view } = layers[layers.length - 1];
+    const dx = e.clientX - drag.x, dt = Math.max(1, e.timeStamp - drag.t) / 1000;
+    drag.v += (-dx / dt - drag.v) * 0.4;
+    drag.x = e.clientX;
+    drag.t = e.timeStamp;
+    view.x -= dx / view.w;
+    layout();
+  });
+  const release = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { view } = layers[layers.length - 1];
+    if (dragged) {
+      view.v = e.timeStamp - drag.t < 80 ? drag.v : 0;
+      if (view.v) view.dir = Math.sign(view.v);
+      view.wait = PAN_WAIT;
+    }
+    drag = null;
+  };
+  document.addEventListener('pointerup', release);
+  document.addEventListener('pointercancel', release);
 
   function changed(a, b) {
     if (!b) return true;
@@ -187,7 +276,6 @@
         if (!wx) asked.then((late) => late && setWeather(scene, late));
         if (fx && !same) {
           fx.resize(scene.info);
-          layout();
           refresh(true, false, PHOTO_FADE);
         }
         break;
@@ -224,6 +312,7 @@
 
   function loop(t) {
     fadeLayers(t);
+    pan(t);
     const top = layers[layers.length - 1];
     for (const l of layers) {
       l.cycler.speed = speed();
@@ -240,7 +329,6 @@
     if (!Scenes.active) return console.error('Nessuna foto disponibile.');
     fx = new WeatherFx(fxCanvas, Scenes.active.info, (f) => (flash = reduceMotion.matches ? 0 : f));
     refresh(true, true);
-    layout();
     requestAnimationFrame(loop);
   });
 
@@ -330,9 +418,43 @@
   // ---------- modalità full: nasconde tutto tranne la scena ----------
   const fullOn = document.getElementById('full-on');
   const fullOff = document.getElementById('full-off');
+  const TURN_SEC = 4; // quanto resta l'invito a girare il telefono
+  const DARK_MS = 350; // buio fra verticale e orizzontale (vedi .is-dark nel css)
+  const turnEl = document.getElementById('turn');
+  const phoneUpright = window.matchMedia('(pointer: coarse) and (orientation: portrait) and (max-width: 600px)');
+  const classes = document.body.classList;
+  let turnTimer = null;
+  turnEl.style.setProperty('--turn', TURN_SEC + 's');
+
+  // Scena girata se si è in modalità full con lo schermo ancora verticale (rotazione
+  // bloccata). Se invece lo schermo si è girato da solo, la scena è già orizzontale.
+  function orient() {
+    sideways = classes.contains('is-full') && !classes.contains('is-turning') && phoneUpright.matches;
+    classes.toggle('is-sideways', sideways);
+    layout();
+  }
+  // cambia orientamento al buio
+  function throughDark() {
+    clearTimeout(turnTimer);
+    classes.add('is-dark');
+    turnTimer = setTimeout(() => {
+      classes.remove('is-turning');
+      orient();
+      classes.remove('is-dark');
+    }, DARK_MS);
+  }
+  // telefono girato: si parte senza aspettare la fine del conto alla rovescia
+  phoneUpright.addEventListener('change', () => (classes.contains('is-turning') ? throughDark() : orient()));
+
   function setFull(on) {
+    clearTimeout(turnTimer);
     if (!on) backToReal();
-    document.body.classList.toggle('is-full', on);
+    classes.remove('is-turning', 'is-dark');
+    classes.toggle('is-full', on);
+    if (on && phoneUpright.matches) {
+      classes.add('is-turning');
+      turnTimer = setTimeout(throughDark, TURN_SEC * 1000);
+    } else if (sideways) throughDark();
     (on ? fullOff : fullOn).focus({ preventScroll: true });
     if (on) schedule(); // prepara la prossima foto
   }
@@ -340,7 +462,8 @@
   fullOff.addEventListener('click', () => setFull(false));
   // ogni clic sulla scena passa alla foto successiva
   document.addEventListener('click', (e) => {
-    if (!clickable() || e.target.closest('button, a, .menu, .status, .panel, .devpanel')) return;
+    if (dragged || classes.contains('is-turning') || classes.contains('is-dark')) return;
+    if (!clickable() || e.target.closest(CONTROLS)) return;
     showPhoto(wanted + 1);
   });
 

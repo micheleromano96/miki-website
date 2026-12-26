@@ -23,17 +23,21 @@ body {
   background: var(--ink);
   color: var(--cream);
   font-family: var(--font);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y pinch-zoom; /* il trascinamento orizzontale sposta la foto */
 }
 
 /* La scena riempie sempre tutto lo schermo, senza scroll e senza bande: posizione e
-   grandezza le calcola main.js (layout), tagliando in modo uguale ai due lati. */
+   grandezza le calcola main.js (layout). */
 .scene,
 #fx {
   position: fixed;
-  left: var(--sx, 0);
-  top: var(--sy, 0);
-  width: var(--sw, 100vw);
-  height: var(--sh, 100vh);
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   display: block;
@@ -384,6 +388,296 @@ body.is-full .full-exit {
 .panel-close:focus-visible {
   color: var(--cream);
   outline: none;
+}
+
+/* ---------- telefono in verticale: "gira il telefono" prima della modalità full ---------- */
+#stage,
+#fx {
+  transition: opacity 0.35s ease;
+}
+body.is-dark #stage,
+body.is-dark #fx,
+body.is-dark .turn,
+body.is-dark .full-exit {
+  opacity: 0;
+}
+
+.turn {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: min(270px, calc(100vw - 48px));
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 30px 24px 26px;
+  text-align: center;
+  background: rgba(42, 15, 28, 0.9);
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--amber),
+    0 var(--px) 0 0 var(--amber),
+    calc(-1 * var(--px)) 0 0 0 var(--amber),
+    var(--px) 0 0 0 var(--amber),
+    calc(2 * var(--px)) calc(2 * var(--px)) 0 calc(var(--px)) rgba(42, 15, 28, 0.6);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease, visibility 0s 0.3s;
+}
+body.is-turning .turn {
+  visibility: visible;
+  transition-delay: 0s;
+}
+body.is-turning:not(.is-dark) .turn {
+  opacity: 1;
+}
+
+.turn-text {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--gold);
+}
+
+/* telefono in pixel: si corica a scatti */
+.turn-phone {
+  position: relative;
+  width: 42px;
+  height: 72px;
+  margin: 3px 0;
+  background: var(--ember);
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--gold),
+    0 var(--px) 0 0 var(--gold),
+    calc(-1 * var(--px)) 0 0 0 var(--gold),
+    var(--px) 0 0 0 var(--gold);
+}
+.turn-phone::before {
+  content: '';
+  position: absolute;
+  inset: 6px 3px 12px;
+  background: var(--ink);
+}
+.turn-phone::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  bottom: 3px;
+  width: 6px;
+  height: 6px;
+  background: var(--gold);
+}
+body.is-turning .turn-phone {
+  animation: turn-phone 2s steps(6) infinite;
+}
+@keyframes turn-phone {
+  0%,
+  20% {
+    transform: rotate(0);
+  }
+  55%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+/* conto alla rovescia: un quadratino alla volta si spegne */
+.turn-count {
+  display: flex;
+  gap: 9px;
+}
+.turn-count i {
+  width: 12px;
+  height: 12px;
+  background: var(--gold);
+}
+body.is-turning .turn-count i {
+  animation: turn-count 0.01s linear both;
+}
+.turn-count i:nth-child(4) {
+  animation-delay: calc(var(--turn) * 0.25) !important;
+}
+.turn-count i:nth-child(3) {
+  animation-delay: calc(var(--turn) * 0.5) !important;
+}
+.turn-count i:nth-child(2) {
+  animation-delay: calc(var(--turn) * 0.75) !important;
+}
+.turn-count i:nth-child(1) {
+  animation-delay: var(--turn) !important;
+}
+@keyframes turn-count {
+  to {
+    background: rgba(249, 189, 94, 0.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.is-turning .turn-phone {
+    animation: none;
+    transform: rotate(-90deg);
+  }
+}
+
+/* ---------- schermi piccoli ---------- */
+@media (max-width: 900px) {
+  .panel {
+    width: min(440px, calc(100vw - 230px - 16px - 24px));
+  }
+}
+
+/* telefono in verticale: titolo, ora e meteo in alto, menu in basso a portata di
+   pollice, in mezzo la scena libera */
+@media (max-width: 600px) and (orientation: portrait) {
+  :root {
+    --side: 16px;
+    --top: calc(20px + env(safe-area-inset-top));
+    --bottom: calc(16px + env(safe-area-inset-bottom));
+    --nav: 60px; /* altezza del menu */
+  }
+  .sidebar {
+    right: 0;
+    bottom: auto;
+    width: auto;
+    padding: var(--top) var(--side) 0;
+  }
+  .brand {
+    align-self: flex-start;
+  }
+  .brand-name {
+    font-size: clamp(34px, 11vw, 46px);
+  }
+  .status {
+    top: calc(var(--top) + clamp(34px, 11vw, 46px) + 12px);
+    bottom: auto;
+    left: var(--side);
+  }
+  .status-place {
+    max-width: calc(100vw - 2 * var(--side) - 24px);
+  }
+  .menu {
+    position: fixed;
+    left: var(--side);
+    right: var(--side);
+    bottom: var(--bottom);
+  }
+  .menu ul {
+    flex-direction: row;
+    height: var(--nav);
+  }
+  .menu li {
+    flex: 1;
+    display: flex;
+  }
+  .menu a {
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    font-size: clamp(16px, 4.9vw, 20px);
+    white-space: nowrap;
+  }
+  /* niente spazio per pallino e freccia: la voce aperta è una riga in basso */
+  .menu .num {
+    display: none;
+  }
+  .menu a::before {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    height: var(--px);
+    margin: 0;
+    border: 0;
+    background: var(--gold);
+    transform: none;
+  }
+  #full-on {
+    bottom: calc(var(--bottom) + var(--nav) + 12px);
+    min-height: 44px;
+  }
+  .full-exit {
+    top: var(--top);
+    right: var(--side);
+  }
+  .panel {
+    top: auto;
+    left: calc(var(--side) + var(--px));
+    right: calc(var(--side) + var(--px));
+    bottom: calc(var(--bottom) + var(--nav) + 14px);
+    width: auto;
+    max-height: calc(100dvh - var(--top) - var(--bottom) - var(--nav) - 160px);
+    padding: 24px 22px;
+  }
+  .panel-close {
+    top: 4px;
+    right: 4px;
+    width: 44px;
+    height: 44px;
+  }
+  body .devpanel {
+    bottom: calc(var(--bottom) + var(--nav) + 68px);
+  }
+
+  /* scena girata: la X va nell'angolo in alto a destra di chi tiene il telefono coricato */
+  body.is-sideways .full-exit {
+    top: auto;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+
+/* telefono in orizzontale: poca altezza, tutto più raccolto */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --left: max(24px, env(safe-area-inset-left));
+    --right: max(24px, env(safe-area-inset-right));
+  }
+  .sidebar {
+    width: calc(206px + var(--left));
+    padding: 20px 0 16px var(--left);
+    gap: 16px;
+  }
+  .brand-name {
+    font-size: 34px;
+  }
+  .menu a {
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+  .status {
+    top: 20px;
+    right: var(--right);
+    bottom: auto;
+    left: auto;
+    text-align: right;
+  }
+  .status-place {
+    max-width: calc(100vw - var(--left) - var(--right) - 206px - 40px);
+  }
+  #full-on {
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    min-height: 44px;
+  }
+  .full-exit {
+    top: 20px;
+    right: var(--right);
+  }
+  .panel {
+    top: 20px;
+    left: calc(var(--left) + 206px + 20px);
+    width: min(440px, calc(100vw - var(--left) - var(--right) - 206px - 20px));
+    max-height: calc(100dvh - 40px);
+    padding: 20px 24px;
+  }
+  .panel-close {
+    top: 4px;
+    right: 4px;
+    width: 44px;
+    height: 44px;
+  }
 }
 
 /* ---------- pannello di sviluppo (solo in locale, vedi js/devpanel.js) ---------- */

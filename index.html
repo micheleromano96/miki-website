@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Miki — Michele Romano</title>
   <meta name="description" content="Sito personale di Michele Romano">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,6 +36,13 @@
   <!-- modalità full: resta solo la scena, con la X per uscire -->
   <button class="full-btn" id="full-on" type="button">modalità full</button>
   <button class="full-btn full-exit" id="full-off" type="button" aria-label="Torna alla vista normale" title="Esci (Esc)">×</button>
+
+  <!-- telefono in verticale: invito a girarlo prima della modalità full -->
+  <div class="turn" id="turn" role="status" lang="en">
+    <span class="turn-phone" aria-hidden="true"></span>
+    <p class="turn-text">turn your phone horizontal</p>
+    <span class="turn-count" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </div>
 
   <section class="panel" id="panel" aria-live="polite" hidden>
     <button class="panel-close" type="button" data-close aria-label="Chiudi">×</button>
