@@ -292,7 +292,8 @@
 
   function schedule() {
     clearTimeout(timer);
-    if (PHOTOS.length < 2) return;
+    // in modalità full le scene le sceglie planRandom()
+    if (PHOTOS.length < 2 || document.body.classList.contains('is-full')) return;
     // prepara la prossima, meteo compreso: così il cambio è immediato
     if (rotating || clickable())
       Scenes.photo.load(PHOTOS[at(index + 1)]).then(weatherOf).catch(() => {});
@@ -442,22 +443,70 @@
       classes.remove('is-turning');
       orient();
       classes.remove('is-dark');
+      if (classes.contains('is-full')) planRandom();
     }, DARK_MS);
   }
   // telefono girato durante l'invito: il conto alla rovescia arriva comunque in fondo
   phoneUpright.addEventListener('change', orient);
 
+  // schermo intero del browser (con il prefisso per i Safari meno recenti). Dove non c'è,
+  // come su iPhone, la modalità full resta dentro la pagina.
+  const root = document.documentElement;
+  const fullscreenEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  async function browserFull(on) {
+    try {
+      if (on) {
+        await (root.requestFullscreen || root.webkitRequestFullscreen)?.call(root);
+        if (!classes.contains('is-full')) browserFull(false); // nel frattempo si è usciti
+      } else if (fullscreenEl()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } catch (e) { /* rifiutato dal browser: la modalità full funziona lo stesso */ }
+  }
+  // uscita dallo schermo intero con Esc o con il gesto "indietro": si torna alla vista normale
+  for (const type of ['fullscreenchange', 'webkitfullscreenchange'])
+    document.addEventListener(type, () => {
+      if (!fullscreenEl() && classes.contains('is-full')) setFull(false);
+    });
+
+  // Sequenza casuale: ogni scena si vede per SHOW_SEC, poi ne arriva un'altra a caso
+  // con un meteo a caso (mai due volte di fila la stessa foto o lo stesso meteo).
+  const SHOW_SEC = 5;
+  let showTimer = null, upcoming = null;
+  let randomWx = null; // meteo messo dalla sequenza; null = non l'ha cambiato
+  const pick = (list, not) => {
+    const others = list.filter((v) => v !== not);
+    return others[Math.floor(Math.random() * others.length)] ?? not;
+  };
+  function planRandom(fade = 0) {
+    clearTimeout(showTimer);
+    upcoming = {
+      photo: pick([...PHOTOS.keys()], index),
+      wx: pick(Object.keys(Environment.PRESETS), weather && weather.key),
+    };
+    Scenes.photo.load(PHOTOS[upcoming.photo]).catch(() => {}); // pronta per il cambio
+    showTimer = setTimeout(() => (document.hidden ? planRandom() : showRandom()), (SHOW_SEC + fade) * 1000);
+  }
+  async function showRandom() {
+    clearTimeout(showTimer);
+    const { photo, wx } = upcoming;
+    randomWx = wx;
+    Environment.setWeather(wx);
+    await showPhoto(photo);
+    if (classes.contains('is-full')) planRandom(PHOTO_FADE); // i secondi partono a dissolvenza finita
+  }
+
   function setFull(on) {
     clearTimeout(turnTimer);
-    if (!on) backToReal();
+    clearTimeout(showTimer);
     classes.remove('is-turning', 'is-dark');
     classes.toggle('is-full', on);
+    browserFull(on);
+    if (!on) backToReal();
     if (on && phone.matches) { // sempre, anche se il telefono è già in orizzontale
       classes.add('is-turning');
       turnTimer = setTimeout(throughDark, TURN_SEC * 1000);
-    } else if (sideways) throughDark();
+    } else if (on) planRandom();
+    else if (sideways) throughDark();
     (on ? fullOff : fullOn).focus({ preventScroll: true });
-    if (on) schedule(); // prepara la prossima foto
   }
   fullOn.addEventListener('click', () => setFull(true));
   fullOff.addEventListener('click', () => setFull(false));
@@ -465,7 +514,7 @@
   document.addEventListener('click', (e) => {
     if (dragged || classes.contains('is-turning') || classes.contains('is-dark')) return;
     if (!clickable() || e.target.closest(CONTROLS)) return;
-    showPhoto(wanted + 1);
+    classes.contains('is-full') ? showRandom() : showPhoto(wanted + 1);
   });
 
   // uscita dalla modalità full: resta la foto mostrata, con ora e meteo veri
@@ -473,7 +522,8 @@
     request++; // annulla un cambio di foto non ancora arrivato
     wanted = index;
     schedule();
-    if (!lastInfo || !lastInfo.simulated) return; // era già tutto vero
+    if (!randomWx && !(lastInfo && lastInfo.simulated)) return; // era già tutto vero
+    randomWx = null;
     window.App.timelapse(false);
     Environment.realClock();
     window.App.weather('');

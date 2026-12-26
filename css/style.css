@@ -136,7 +136,7 @@ body.is-pale .status-wx {
   color: var(--cream);
   text-decoration: none;
   font-size: clamp(19px, 1.45vw, 24px);
-  transition: color 0.15s steps(2), background 0.15s steps(2);
+  transition: color 0.06s steps(2), background 0.06s steps(2);
 }
 
 .menu a::before {
@@ -152,7 +152,7 @@ body.is-pale .status-wx {
   border-color: transparent transparent transparent var(--gold);
   opacity: 0;
   transform: translateX(-6px);
-  transition: opacity 0.15s steps(2), transform 0.15s steps(3);
+  transition: opacity 0.06s steps(2), transform 0.06s steps(3);
 }
 
 .menu .num {
